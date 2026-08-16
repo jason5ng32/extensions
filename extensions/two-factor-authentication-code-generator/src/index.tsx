@@ -12,6 +12,7 @@ import {
   Toast,
   confirmAlert,
   Alert,
+  Keyboard,
 } from "@raycast/api";
 import { decode } from "hi-base32";
 import { Algorithm, Digits, Options, parse, parseOtpUrl } from "./util/totp";
@@ -19,7 +20,7 @@ import { useApps } from "./util/hooks";
 
 export default function AppsView() {
   const { apps, updateApps } = useApps();
-  const { defaultAction } = getPreferenceValues();
+  const { defaultAction } = getPreferenceValues<Preferences>();
 
   const updateLastTimeUsed = async (a: App) => {
     const item = await LocalStorage.getItem(a.name);
@@ -27,102 +28,99 @@ export default function AppsView() {
     await LocalStorage.setItem(a.name, JSON.stringify(updated));
   };
 
+  const addActions = (
+    <>
+      <Action.Push icon={Icon.Plus} title="Add App" target={<AddForm />} shortcut={{ modifiers: ["cmd"], key: "g" }} />
+      <Action.Push
+        icon={Icon.Link}
+        title="Add App by URL"
+        target={<AddAppByUrlForm />}
+        shortcut={{ modifiers: ["cmd"], key: "u" }}
+      />
+    </>
+  );
+
   return (
-    <List
-      actions={
-        <ActionPanel>
-          <Action.Push
-            icon={Icon.Plus}
-            title="Add App"
-            target={<AddForm />}
-            shortcut={{ modifiers: ["cmd"], key: "g" }}
-          />
-          <Action.Push
-            icon={Icon.Link}
-            title="Add App By URL"
-            target={<AddAppByUrlForm />}
-            shortcut={{ modifiers: ["cmd"], key: "u" }}
-          />
-        </ActionPanel>
-      }
-    >
-      {apps.map((a) => (
-        <List.Item
-          title={a.name}
-          subtitle={a.code}
-          key={a.name}
-          accessories={[
-            {
-              icon: {
-                source:
-                  +a.percent > 75
-                    ? Icon.CircleProgress100
-                    : +a.percent > 50
-                    ? Icon.CircleProgress75
-                    : +a.percent > 25
-                    ? Icon.CircleProgress50
-                    : +a.time > 0
-                    ? Icon.CircleProgress25
-                    : Icon.Circle,
-              },
-              tooltip: a.time,
-            },
-          ]}
-          actions={
-            <ActionPanel>
-              <ActionPanel.Section>
-                {defaultAction == "copy" ? (
-                  <>
-                    <Action.CopyToClipboard content={a.code} title="Copy Code" onCopy={() => updateLastTimeUsed(a)} />
-                    <Action.Paste content={a.code} title="Paste Code" onPaste={() => updateLastTimeUsed(a)} />
-                  </>
-                ) : (
-                  <>
-                    <Action.Paste content={a.code} title="Paste Code" onPaste={() => updateLastTimeUsed(a)} />
-                    <Action.CopyToClipboard content={a.code} title="Copy Code" onCopy={() => updateLastTimeUsed(a)} />
-                  </>
-                )}
-              </ActionPanel.Section>
-              <ActionPanel.Section>
-                <Action.Push
-                  icon={Icon.Plus}
-                  title="Add App"
-                  target={<AddForm />}
-                  shortcut={{ modifiers: ["cmd"], key: "g" }}
-                />
-                <Action.Push
-                  icon={Icon.Link}
-                  title="Add App By URL"
-                  target={<AddAppByUrlForm />}
-                  shortcut={{ modifiers: ["cmd"], key: "u" }}
-                />
-              </ActionPanel.Section>
-              <ActionPanel.Section>
-                <Action
-                  icon={Icon.Trash}
-                  title="Remove App"
-                  onAction={async () => {
-                    if (
-                      await confirmAlert({
-                        title: "Remove App?",
-                        message: "Your key will be lost forever, unless you've performed a backup.",
-                        primaryAction: { title: "Remove", style: Alert.ActionStyle.Destructive },
-                      })
-                    ) {
-                      await LocalStorage.removeItem(a.name);
-                      await updateApps();
-                    }
-                  }}
-                  shortcut={{
-                    modifiers: ["ctrl"],
-                    key: "return",
-                  }}
-                />
-              </ActionPanel.Section>
-            </ActionPanel>
-          }
+    <List actions={<ActionPanel>{addActions}</ActionPanel>}>
+      {apps.length === 0 ? (
+        <List.EmptyView
+          icon={Icon.Key}
+          title="No 2FA Codes"
+          description="Add an app to start generating authentication codes"
+          actions={<ActionPanel>{addActions}</ActionPanel>}
         />
-      ))}
+      ) : (
+        apps.map((a) => (
+          <List.Item
+            title={a.name}
+            subtitle={a.code}
+            key={a.name}
+            accessories={[
+              {
+                icon: {
+                  source:
+                    +a.percent > 75
+                      ? Icon.CircleProgress100
+                      : +a.percent > 50
+                        ? Icon.CircleProgress75
+                        : +a.percent > 25
+                          ? Icon.CircleProgress50
+                          : +a.time > 0
+                            ? Icon.CircleProgress25
+                            : Icon.Circle,
+                },
+                tooltip: a.time,
+              },
+            ]}
+            actions={
+              <ActionPanel>
+                <ActionPanel.Section>
+                  {defaultAction == "copy" ? (
+                    <>
+                      <Action.CopyToClipboard content={a.code} title="Copy Code" onCopy={() => updateLastTimeUsed(a)} />
+                      <Action.Paste content={a.code} title="Paste Code" onPaste={() => updateLastTimeUsed(a)} />
+                    </>
+                  ) : (
+                    <>
+                      <Action.Paste content={a.code} title="Paste Code" onPaste={() => updateLastTimeUsed(a)} />
+                      <Action.CopyToClipboard content={a.code} title="Copy Code" onCopy={() => updateLastTimeUsed(a)} />
+                    </>
+                  )}
+                </ActionPanel.Section>
+                <ActionPanel.Section>{addActions}</ActionPanel.Section>
+                <ActionPanel.Section>
+                  <Action
+                    icon={Icon.Trash}
+                    title="Remove App"
+                    onAction={async () => {
+                      if (
+                        await confirmAlert({
+                          title: "Remove App?",
+                          message: "Your key will be lost forever, unless you've performed a backup.",
+                          primaryAction: { title: "Remove", style: Alert.ActionStyle.Destructive },
+                        })
+                      ) {
+                        await LocalStorage.removeItem(a.name);
+                        await updateApps();
+                      }
+                    }}
+                    shortcut={{
+                      modifiers: ["ctrl"],
+                      key: "return",
+                    }}
+                  />
+                  <Action.Push
+                    icon={Icon.Pencil}
+                    title="Edit App"
+                    target={<EditForm app={a} />}
+                    shortcut={Keyboard.Shortcut.Common.Edit}
+                  />
+                </ActionPanel.Section>
+              </ActionPanel>
+            }
+          />
+        ))
+      )}
     </List>
   );
 }
@@ -166,7 +164,7 @@ function AddForm() {
 
     await LocalStorage.setItem(
       values.name,
-      JSON.stringify({ secret: values.secret, options: options, lastTimeUsed: new Date().getTime() })
+      JSON.stringify({ secret: values.secret, options: options, lastTimeUsed: new Date().getTime() }),
     );
 
     push(<AppsView />);
@@ -229,7 +227,7 @@ function AddAppByUrlForm() {
     <Form
       actions={
         <ActionPanel>
-          <Action.SubmitForm title="Submit" onSubmit={onSubmit} />
+          <Action.SubmitForm icon={Icon.Plus} title="Submit" onSubmit={onSubmit} />
         </ActionPanel>
       }
     >
@@ -238,6 +236,41 @@ function AddAppByUrlForm() {
         title="Otpauth URL"
         placeholder="e.g. otpauth://totp/Example:alice@google.com?secret=JBSWY3DPEHPK3PXP&issuer=Example"
       />
+    </Form>
+  );
+}
+
+function EditForm({ app }: { app: App }) {
+  const { pop } = useNavigation();
+  const onSubmit = async (e: { name?: string }) => {
+    const { name } = e;
+
+    if (!name) {
+      showToast(Toast.Style.Failure, "Please provide name");
+      return;
+    }
+
+    if (await LocalStorage.getItem(name)) {
+      showToast(Toast.Style.Failure, "This app name is already taken");
+      return;
+    }
+
+    const _app = await LocalStorage.getItem(app.name);
+    await LocalStorage.removeItem(app.name);
+    await LocalStorage.setItem(name, _app as LocalStorage.Value);
+    pop();
+  };
+
+  return (
+    <Form
+      actions={
+        <ActionPanel>
+          <Action.SubmitForm icon={Icon.Pencil} title="Submit" onSubmit={onSubmit} />
+        </ActionPanel>
+      }
+    >
+      <Form.TextField id="name" title="App Name" placeholder={app.name} defaultValue={app.name} />
+      <Form.Description title="⚠️" text="To prevent loss of data, please Backup your codes first" />
     </Form>
   );
 }

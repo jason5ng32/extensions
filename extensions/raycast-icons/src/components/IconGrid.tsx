@@ -1,4 +1,4 @@
-import { Action, ActionPanel, AI, Color, environment, Grid, Icon, showToast, Toast } from "@raycast/api";
+import { Action, ActionPanel, AI, Color, environment, Grid, Icon, Keyboard, showToast, Toast } from "@raycast/api";
 import { useState } from "react";
 import { useIconSearch } from "../hooks/useIconSearch";
 import { formatColorName } from "../utils";
@@ -7,6 +7,7 @@ import { LoadingAnimation } from "./LoadingAnimation";
 export function IconGrid() {
   const [colorName, setColorName] = useState<string>("PrimaryText");
   const [toast, setToast] = useState<Toast | null>(null);
+  const [selectedIconName, setSelectedIconName] = useState<string | null>(null);
 
   const {
     searchText,
@@ -26,6 +27,14 @@ export function IconGrid() {
     setManualAISearch(false);
   };
 
+  const handleSelectionChange = (id: string | null) => {
+    if (id === null) {
+      setSelectedIconName(null);
+    } else {
+      setSelectedIconName(id);
+    }
+  };
+
   const isAIResultsSection =
     environment.canAccess(AI) && searchText.length > 0 && (filteredIcons.length === 0 || manualAISearch);
 
@@ -43,8 +52,10 @@ export function IconGrid() {
     <Grid
       columns={8}
       inset={Grid.Inset.Large}
-      isLoading={false}
+      isLoading={isAILoading}
+      navigationTitle={selectedIconName ? `Search Raycast Icons – ${selectedIconName}` : "Search Raycast Icons"}
       onSearchTextChange={handleSearchTextChange}
+      onSelectionChange={handleSelectionChange}
       throttle
       searchBarAccessory={
         <Grid.Dropdown tooltip="Change Color" value={colorName} onChange={(newColorName) => setColorName(newColorName)}>
@@ -69,8 +80,8 @@ export function IconGrid() {
           {iconEntries.map(([name, icon]) => (
             <Grid.Item
               key={name}
-              title={name}
-              content={{ source: icon, tintColor: color }}
+              content={{ tooltip: name, source: icon, tintColor: color }}
+              id={name}
               actions={
                 <ActionPanel>
                   <Action.CopyToClipboard title="Copy Icon" content={`Icon.${name}`} />
@@ -83,7 +94,7 @@ export function IconGrid() {
                       <Action
                         title="Search with AI"
                         icon={Icon.Stars}
-                        shortcut={{ modifiers: ["cmd"], key: "f" }}
+                        shortcut={{ modifiers: [], key: "tab" }}
                         onAction={() => {
                           setManualAISearch(true);
                           revalidateAI();
@@ -94,6 +105,7 @@ export function IconGrid() {
                       icon={Icon.Brush}
                       title="Create Extension Icon"
                       url={`https://icon.ray.so/?icon=${icon.replace("-16", "")}`}
+                      shortcut={Keyboard.Shortcut.Common.Open}
                     />
                   </ActionPanel.Section>
                 </ActionPanel>

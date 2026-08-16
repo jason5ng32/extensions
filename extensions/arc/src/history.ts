@@ -2,7 +2,7 @@ import { homedir } from "os";
 import { existsSync, readFileSync } from "fs";
 import { join } from "path";
 import { HistoryEntry } from "./types";
-import { useSQL } from "@raycast/utils";
+import { useSQL, executeSQL } from "@raycast/utils";
 
 const BASE_PATH = join(homedir(), "Library", "Application Support", "Arc", "User Data");
 const HISTORY_FILENAME = "History";
@@ -59,7 +59,7 @@ export function getHistoryQuery(searchText?: string, limit = 200) {
     ? searchText
         .split(" ")
         .filter((word) => word.length > 0)
-        .map((term) => `(url LIKE "%${term}%" OR title LIKE "%${term}%")`)
+        .map((term) => `(url LIKE '%${term}%' ESCAPE '\\' OR title LIKE '%${term}%' ESCAPE '\\')`)
         .join(" AND ")
     : undefined;
 
@@ -87,7 +87,7 @@ export function useHistorySearch(
   searchText: string,
   limit?: number,
 ): { data: HistoryEntry[] | undefined; isLoading: boolean; permissionView: JSX.Element | undefined } {
-  const escapedSearchText = searchText.replace(/"/g, '""');
+  const escapedSearchText = searchText.replace(/\\/g, "\\\\").replace(/'/g, "''").replace(/[%_]/g, "\\$&");
 
   let permissionView: JSX.Element | undefined;
   let isLoading = false;
@@ -133,4 +133,27 @@ export function useHistorySearch(
     isLoading,
     permissionView,
   };
+}
+
+export async function getHistory(searchText?: string, limit = 200): Promise<HistoryEntry[]> {
+  const data: HistoryEntry[] = [];
+  const escapedSearchText = searchText?.replace(/\\/g, "\\\\").replace(/'/g, "''").replace(/[%_]/g, "\\$&");
+
+  for (const profile of profileHistoryDatabasePaths) {
+    try {
+      const query = getHistoryQuery(escapedSearchText, limit);
+      const rows = await executeSQL<HistorySqlRow>(profile.historyDatabasePath, query);
+
+      const restructured = rows.map((row: HistorySqlRow) => ({
+        ...row,
+        profileName: profile.name || profile.id,
+      }));
+      data.push(...restructured);
+    } catch (error) {
+      console.error(`Error fetching history for profile ${profile.id}:`, error);
+    }
+  }
+
+  data.sort((a, b) => new Date(b.lastVisitedAt).getTime() - new Date(a.lastVisitedAt).getTime());
+  return data;
 }

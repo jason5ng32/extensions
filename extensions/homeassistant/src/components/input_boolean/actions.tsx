@@ -1,6 +1,7 @@
+import { EntityStandardActionSections } from "@components/entity";
 import { State } from "@lib/haapi";
 import { Action, ActionPanel, Color } from "@raycast/api";
-import { EntityStandardActionSections } from "../entity";
+import React from "react";
 import {
   callInputBooleanToggleService,
   callInputBooleanTurnOffService,
@@ -8,7 +9,7 @@ import {
   isEditableInputBoolean,
 } from "./utils";
 
-export function InputBooleanToggleAction(props: { state: State }): JSX.Element | null {
+export function InputBooleanToggleAction(props: { state: State }): React.ReactElement | null {
   const s = props.state;
   if (!isEditableInputBoolean(s)) {
     return null;
@@ -22,14 +23,14 @@ export function InputBooleanToggleAction(props: { state: State }): JSX.Element |
   );
 }
 
-export function InputBooleanOnAction(props: { state: State }): JSX.Element | null {
+export function InputBooleanOnAction(props: { state: State }): React.ReactElement | null {
   const s = props.state;
   if (!isEditableInputBoolean(s)) {
     return null;
   }
   return (
     <Action
-      title="Turn On"
+      title="Turn on"
       shortcut={{ modifiers: ["cmd"], key: "o" }}
       onAction={() => callInputBooleanTurnOnService(s)}
       icon={{ source: "power-on.svg", tintColor: Color.PrimaryText }}
@@ -37,14 +38,14 @@ export function InputBooleanOnAction(props: { state: State }): JSX.Element | nul
   );
 }
 
-export function InputBooleanOffAction(props: { state: State }): JSX.Element | null {
+export function InputBooleanOffAction(props: { state: State }): React.ReactElement | null {
   const s = props.state;
   if (!isEditableInputBoolean(s)) {
     return null;
   }
   return (
     <Action
-      title="Turn Off"
+      title="Turn off"
       shortcut={{ modifiers: ["cmd"], key: "f" }}
       onAction={() => callInputBooleanTurnOffService(s)}
       icon={{ source: "power.svg", tintColor: Color.Red }}

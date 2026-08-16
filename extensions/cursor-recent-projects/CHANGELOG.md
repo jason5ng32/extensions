@@ -1,5 +1,25 @@
 # Cursor Changelog
 
+## [New Feature] - 2026-06-15
+
+- Add "Show Active Workspaces" command to list and switch between open Cursor windows
+
+## [Add Keyboard Shortcut and Missing Icon] - 2026-05-16
+
+- Add a dedicated Cursor icon asset for Raycast action icons
+- Use the shared icon asset for project open actions
+- Add the standard remove shortcut to uninstall extension actions
+
+## [Update] - 2026-01-14
+
+- Update description
+
+## [Updated README] - 2025-02-26
+
+## [Git Branch] - 2025-02-14
+
+- Display the current Git branch for recent projects in `Search Recent Projects` command as in [VSCode](https://www.raycast.com/thomas/visual-studio-code) extension
+
 ## [Documentations] - 2024-10-15
 
 - Correct extension title in readme and changelog
