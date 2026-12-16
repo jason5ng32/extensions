@@ -1,7 +1,8 @@
 import { Action, ActionPanel, Icon, LaunchType, Toast, launchCommand, open, showToast, Keyboard } from "@raycast/api";
-import { MutatePromise, usePromise } from "@raycast/utils";
+import { usePromise } from "@raycast/utils";
 
 import { getGitHubClient } from "../api/githubClient";
+import { RevalidateList } from "../helpers";
 import { getErrorMessage } from "../helpers/errors";
 import { getGitHubURL, getNotificationSubtitle, getNotificationTypeTitle } from "../helpers/notifications";
 import { NotificationWithIcon } from "../notifications";
@@ -9,7 +10,7 @@ import { NotificationWithIcon } from "../notifications";
 type NotificationActionsProps = {
   notification: NotificationWithIcon;
   userId?: string;
-  mutateList: MutatePromise<NotificationWithIcon[] | undefined> | MutatePromise<NotificationWithIcon[]>;
+  mutateList: RevalidateList;
 };
 
 export default function NotificationActions({ notification, userId, mutateList }: NotificationActionsProps) {
@@ -161,7 +162,10 @@ export default function NotificationActions({ notification, userId, mutateList }
           <Action
             title="Mark All as Read"
             icon={Icon.Circle}
-            shortcut={{ modifiers: ["cmd", "shift"], key: "enter" }}
+            shortcut={{
+              macOS: { modifiers: ["cmd", "shift"], key: "enter" },
+              Windows: { modifiers: ["ctrl", "shift"], key: "enter" },
+            }}
             onAction={markAllNotificationsAsRead}
           />
         </>
@@ -171,7 +175,10 @@ export default function NotificationActions({ notification, userId, mutateList }
         title="Mark as Done"
         icon={Icon.Circle}
         onAction={markNotificationAsDone}
-        shortcut={{ modifiers: ["cmd", "shift"], key: "d" }}
+        shortcut={{
+          macOS: { modifiers: ["cmd", "shift"], key: "d" },
+          Windows: { modifiers: ["ctrl", "shift"], key: "d" },
+        }}
       />
 
       <Action
@@ -185,14 +192,20 @@ export default function NotificationActions({ notification, userId, mutateList }
           <Action.CopyToClipboard
             content={url}
             title={`Copy ${getNotificationTypeTitle(notification)} URL`}
-            shortcut={{ modifiers: ["cmd", "shift"], key: "," }}
+            shortcut={{
+              macOS: { modifiers: ["cmd", "shift"], key: "," },
+              Windows: { modifiers: ["ctrl", "shift"], key: "," },
+            }}
           />
         ) : null}
 
         <Action.CopyToClipboard
           content={notification.subject.title}
           title={`Copy ${getNotificationTypeTitle(notification)} Title`}
-          shortcut={{ modifiers: ["cmd", "shift"], key: "," }}
+          shortcut={{
+            macOS: { modifiers: ["ctrl", "shift"], key: "," },
+            Windows: { modifiers: ["alt", "shift"], key: "," },
+          }}
         />
       </ActionPanel.Section>
       <ActionPanel.Section>
